@@ -77,6 +77,13 @@
 #include <cstdlib>
 #include <chrono>
 
+#if defined (__linux__)
+ #include <cstdio>
+ #include <fcntl.h>
+ #include <sys/mman.h>
+ #include <unistd.h>
+#endif
+
 #ifndef FH_KEYLINK_MAPPING_NAME
  #define FH_KEYLINK_MAPPING_NAME L"Local\\FaderhausKeyLink_v1"
 #endif
@@ -205,10 +212,43 @@ namespace fh::keylink
             return (uint64_t) std::chrono::duration_cast<std::chrono::milliseconds> (
                        std::chrono::steady_clock::now().time_since_epoch()).count();
         }
+       #if defined (__linux__)
+        inline uint32_t processId() noexcept  { return (uint32_t) ::getpid(); }
+
+        /** Linux: POSIX shared memory of this user (/dev/shm), new memory is zero-filled. nullptr = not available. */
+        inline void* mapShared (const char* name, size_t bytes) noexcept
+        {
+            char path[96];
+            std::snprintf (path, sizeof (path), "/%s-%u", name, (unsigned) ::getuid());
+            const int fd = ::shm_open (path, O_RDWR | O_CREAT | O_CLOEXEC, 0600);
+            if (fd < 0)
+                return nullptr;
+            void* p = MAP_FAILED;
+            if (::ftruncate (fd, (off_t) bytes) == 0)
+                p = ::mmap (nullptr, bytes, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
+            ::close (fd);
+            return p == MAP_FAILED ? nullptr : p;
+        }
+       #else
         inline uint32_t processId() noexcept  { return 1; }
+       #endif
         inline Block* block() noexcept
         {
-            static Block* const base = static_cast<Block*> (std::calloc (1, (size_t) kBytes));
+            static Block* const base = []() -> Block*
+            {
+               #if defined (__linux__) && ! defined (FH_KEYLINK_PRIVATE)
+                if (auto* b = static_cast<Block*> (mapShared ("FaderhausKeyLink_v1", (size_t) kBytes)))
+                {
+                    if (b->magic == 0)
+                    {
+                        b->version = kVersion;
+                        reinterpret_cast<std::atomic<uint32_t>*> (&b->magic)->store (kMagic, std::memory_order_release);
+                    }
+                    return b;
+                }
+               #endif
+                return static_cast<Block*> (std::calloc (1, (size_t) kBytes));
+            }();
             return base;
         }
        #endif

@@ -14,7 +14,7 @@ FH Hue listens to every semitone separately. Notes outside the key are moved to 
 - **Range** limits the frequencies that are processed.
 - Quality: Live (0 ms), Balanced (43 ms) or High (85 ms).
 
-VST3, Windows. English by default, German can be set in the Faderhaus app.
+VST3, Windows and Linux. English by default, German can be set in the Faderhaus app.
 
 ## Build
 
@@ -27,6 +27,8 @@ cmake -S . -B build -A x64
 cmake --build build --config Release
 ctest --test-dir build -C Release
 ```
+
+On Linux, JUCE needs `linux/patches/juce-9.0.5.patch` from Faderhaus-vst/faderhaus.
 
 `kit/` and `design/` are copies of the shared plugin kit and design system.
 
