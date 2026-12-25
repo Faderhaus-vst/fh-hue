@@ -2,6 +2,8 @@
 
 Moves every note into your key, even in chords and full samples. Part of [Faderhaus](https://github.com/Faderhaus-vst/faderhaus), the free open-source plugin suite. The easiest way to install it is the Faderhaus app.
 
+[![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/Z6C22C3YPM)
+
 ![FH Hue](docs/screenshot.png)
 
 FH Hue listens to every semitone separately. Notes outside the key are moved to the nearest note of the key, notes inside the key pass through unchanged. **Color** then lets the key ring along like strings, from a soft shine to noise that turns into a chord.
